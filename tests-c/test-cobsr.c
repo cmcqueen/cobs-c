@@ -187,6 +187,66 @@ void test_cobsr_fixed(void)
     }
 }
 
+void test_cobsr_fixed_encode_out_buffer_overflow(void)
+{
+    uint8_t             encode_out[COBSR_ENCODE_DST_BUF_LEN_MAX(1000)];
+    size_t              encode_out_len;
+    cobsr_encode_result encode_result;
+    size_t              i;
+
+
+    for (i = 0; i < dimof(cobsr_tests); i++)
+    {
+        memset(encode_out, 'A', sizeof(encode_out));
+
+        // Output buffer is the size of the maximum encoded length. Encoding should always succeed.
+        encode_out_len = COBSR_ENCODE_DST_BUF_LEN_MAX(cobsr_tests[i].data_len);
+        encode_result = cobsr_encode(encode_out, encode_out_len, cobsr_tests[i].data_ptr, cobsr_tests[i].data_len);
+        TEST_ASSERT_EQUAL_size_t_MESSAGE(cobsr_tests[i].encoded_len, encode_result.out_len, cobsr_tests[i].description_ptr);
+        TEST_ASSERT_EQUAL_UINT8_ARRAY_MESSAGE(cobsr_tests[i].encoded_ptr, encode_out, cobsr_tests[i].encoded_len, cobsr_tests[i].description_ptr);
+
+        memset(encode_out, 'A', sizeof(encode_out));
+
+        // Output buffer is just one smaller than the encoded length. It should always overflow.
+        encode_out_len = cobsr_tests[i].encoded_len - 1u;
+        encode_result = cobsr_encode(encode_out, encode_out_len, cobsr_tests[i].data_ptr, cobsr_tests[i].data_len);
+        TEST_ASSERT_EQUAL(COBSR_ENCODE_OUT_BUFFER_OVERFLOW, encode_result.status);
+    }
+}
+
+void test_cobsr_fixed_decode_out_buffer_overflow(void)
+{
+    uint8_t              decode_out[COBSR_DECODE_DST_BUF_LEN_MAX(1000)];
+    size_t               decode_out_len;
+    cobsr_decode_result  decode_result;
+    size_t               i;
+
+
+    for (i = 0; i < dimof(cobsr_tests); i++)
+    {
+        memset(decode_out, 'A', sizeof(decode_out));
+
+        // Output buffer is the size of the maximum decoded length. Decoding should always succeed.
+        decode_out_len = COBSR_DECODE_DST_BUF_LEN_MAX(cobsr_tests[i].encoded_len);
+        decode_result = cobsr_decode(decode_out, decode_out_len, cobsr_tests[i].encoded_ptr, cobsr_tests[i].encoded_len);
+        TEST_ASSERT_EQUAL_size_t_MESSAGE(cobsr_tests[i].data_len, decode_result.out_len, cobsr_tests[i].description_ptr);
+        if (cobsr_tests[i].data_len)
+        {
+            TEST_ASSERT_EQUAL_UINT8_ARRAY_MESSAGE(cobsr_tests[i].data_ptr, decode_out, cobsr_tests[i].data_len, cobsr_tests[i].description_ptr);
+        }
+
+        memset(decode_out, 'A', sizeof(decode_out));
+
+        if (cobsr_tests[i].data_len)
+        {
+            // Output buffer is just one smaller than the decoded length. It should always overflow.
+            decode_out_len = cobsr_tests[i].data_len - 1u;
+            decode_result = cobsr_decode(decode_out, decode_out_len, cobsr_tests[i].encoded_ptr, cobsr_tests[i].encoded_len);
+            TEST_ASSERT_EQUAL_MESSAGE(COBSR_DECODE_OUT_BUFFER_OVERFLOW, decode_result.status, cobsr_tests[i].description_ptr);
+        }
+    }
+}
+
 void test_cobsr_zeros(void)
 {
     uint8_t             data[530];
@@ -343,6 +403,8 @@ int main(int argc, char **argv)
 
     RUN_TEST(test_COBSR_ENCODE_DST_BUF_LEN_MAX);
     RUN_TEST(test_cobsr_fixed);
+    RUN_TEST(test_cobsr_fixed_encode_out_buffer_overflow);
+    RUN_TEST(test_cobsr_fixed_decode_out_buffer_overflow);
     RUN_TEST(test_cobsr_zeros);
     RUN_TEST(test_cobsr_255);
     RUN_TEST(test_cobsr_nonzeros);

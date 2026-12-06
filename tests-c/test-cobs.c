@@ -59,7 +59,11 @@ static const data_info cobs_tests[] =
     { "", 0,
         "\x01", 1, "Empty" },
     { "1", 1,
-        "\x02""1", 2, "1 non-zero byte" },
+        "\x02""1", 2, "1 large non-zero byte" },
+    { "\x02", 1,
+        "\x02\x02", 2, "1 small non-zero byte" },
+    { "\x01", 1,
+        "\x02\x01", 2, "1 smallest non-zero byte" },
     { "12345", 5,
         "\x06""12345", 6, "5 non-zero bytes" },
     { "12345\x00""6789", 10,
@@ -168,6 +172,66 @@ void test_cobs_fixed(void)
         if (cobs_tests[i].data_len)
         {
             TEST_ASSERT_EQUAL_UINT8_ARRAY_MESSAGE(cobs_tests[i].data_ptr, decode_out, cobs_tests[i].data_len, cobs_tests[i].description_ptr);
+        }
+    }
+}
+
+void test_cobs_fixed_encode_out_buffer_overflow(void)
+{
+    uint8_t             encode_out[COBS_ENCODE_DST_BUF_LEN_MAX(1000)];
+    size_t              encode_out_len;
+    cobs_encode_result  encode_result;
+    size_t              i;
+
+
+    for (i = 0; i < dimof(cobs_tests); i++)
+    {
+        memset(encode_out, 'A', sizeof(encode_out));
+
+        // Output buffer is the size of the maximum encoded length. Encoding should always succeed.
+        encode_out_len = COBS_ENCODE_DST_BUF_LEN_MAX(cobs_tests[i].data_len);
+        encode_result = cobs_encode(encode_out, encode_out_len, cobs_tests[i].data_ptr, cobs_tests[i].data_len);
+        TEST_ASSERT_EQUAL_size_t_MESSAGE(cobs_tests[i].encoded_len, encode_result.out_len, cobs_tests[i].description_ptr);
+        TEST_ASSERT_EQUAL_UINT8_ARRAY_MESSAGE(cobs_tests[i].encoded_ptr, encode_out, cobs_tests[i].encoded_len, cobs_tests[i].description_ptr);
+
+        memset(encode_out, 'A', sizeof(encode_out));
+
+        // Output buffer is just one smaller than the encoded length. It should always overflow.
+        encode_out_len = cobs_tests[i].encoded_len - 1u;
+        encode_result = cobs_encode(encode_out, encode_out_len, cobs_tests[i].data_ptr, cobs_tests[i].data_len);
+        TEST_ASSERT_EQUAL(COBS_ENCODE_OUT_BUFFER_OVERFLOW, encode_result.status);
+    }
+}
+
+void test_cobs_fixed_decode_out_buffer_overflow(void)
+{
+    uint8_t             decode_out[COBS_DECODE_DST_BUF_LEN_MAX(1000)];
+    size_t              decode_out_len;
+    cobs_decode_result  decode_result;
+    size_t              i;
+
+
+    for (i = 0; i < dimof(cobs_tests); i++)
+    {
+        memset(decode_out, 'A', sizeof(decode_out));
+
+        // Output buffer is the size of the maximum decoded length. Decoding should always succeed.
+        decode_out_len = COBS_DECODE_DST_BUF_LEN_MAX(cobs_tests[i].encoded_len);
+        decode_result = cobs_decode(decode_out, decode_out_len, cobs_tests[i].encoded_ptr, cobs_tests[i].encoded_len);
+        TEST_ASSERT_EQUAL_size_t_MESSAGE(cobs_tests[i].data_len, decode_result.out_len, cobs_tests[i].description_ptr);
+        if (cobs_tests[i].data_len)
+        {
+            TEST_ASSERT_EQUAL_UINT8_ARRAY_MESSAGE(cobs_tests[i].data_ptr, decode_out, cobs_tests[i].data_len, cobs_tests[i].description_ptr);
+        }
+
+        memset(decode_out, 'A', sizeof(decode_out));
+
+        if (cobs_tests[i].data_len)
+        {
+            // Output buffer is just one smaller than the decoded length. It should always overflow.
+            decode_out_len = cobs_tests[i].data_len - 1u;
+            decode_result = cobs_decode(decode_out, decode_out_len, cobs_tests[i].encoded_ptr, cobs_tests[i].encoded_len);
+            TEST_ASSERT_EQUAL_MESSAGE(COBS_DECODE_OUT_BUFFER_OVERFLOW, decode_result.status, cobs_tests[i].description_ptr);
         }
     }
 }
@@ -334,6 +398,8 @@ int main(int argc, char **argv)
 
     RUN_TEST(test_COBS_ENCODE_DST_BUF_LEN_MAX);
     RUN_TEST(test_cobs_fixed);
+    RUN_TEST(test_cobs_fixed_encode_out_buffer_overflow);
+    RUN_TEST(test_cobs_fixed_decode_out_buffer_overflow);
     RUN_TEST(test_cobs_zeros);
     RUN_TEST(test_cobs_255);
     RUN_TEST(test_cobs_nonzeros);
