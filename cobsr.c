@@ -57,6 +57,12 @@ cobsr_encode_result cobsr_encode(void * dst_buf_ptr, size_t dst_buf_len,
         return result;
     }
 
+    if (dst_buf_len == 0u)
+    {
+        result.status = COBSR_ENCODE_OUT_BUFFER_OVERFLOW;
+        return result;
+    }
+
     src_end_ptr = src_read_ptr + src_len;
     dst_buf_end_ptr = dst_buf_start_ptr + dst_buf_len;
     dst_write_ptr = dst_code_write_ptr + 1u;
@@ -99,6 +105,12 @@ cobsr_encode_result cobsr_encode(void * dst_buf_ptr, size_t dst_buf_len,
                     /* We have a long string of non-zero bytes, so we need
                      * to write out a length code of 0xFF. */
                     *dst_code_write_ptr = search_len;
+                    if (dst_write_ptr >= dst_buf_end_ptr)
+                    {
+                        result.status = COBSR_ENCODE_OUT_BUFFER_OVERFLOW;
+                        result.out_len = dst_buf_len;
+                        return result;
+                    }
                     dst_code_write_ptr = dst_write_ptr++;
                     search_len = 1u;
                 }
