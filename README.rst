@@ -3,8 +3,8 @@ Consistent Overhead Byte Stuffing (COBS)
 ========================================
 
 :Author: Craig McQueen
-:Contact: http://craig.mcqueen.id.au/
-:Copyright: 2017 Craig McQueen
+:Contact: craig@mcqueen.au
+:Copyright: 2017-2026 Craig McQueen
 
 
 C functions for encoding and decoding COBS.
@@ -91,6 +91,27 @@ Short Name          Long Name
 COBS/ZPE            Consistent Overhead Byte Stuffing--Zero Pair Elimination [#ieeeton]_
 COBS/ZRE            Consistent Overhead Byte Stuffing--Zero Run Elimination [#ppp]_
 ==================  ======================================================================
+
+
+------------------
+Build Instructions
+------------------
+
+A library with COBS and COBS/R can be built using CMake, on Linux and Windows.
+
+Example build commands:
+
+.. code-block:: sh
+
+    mkdir build
+    cd build
+    cmake ..
+    cmake --build .
+
+On Windows, the build produces a DLL. On Linux, a dynamic library is built by default.
+
+On Linux, ``pkg-config`` is supported. On Windows, CMake ``find_package`` can be
+used to locate the built library.
 
 
 -------
