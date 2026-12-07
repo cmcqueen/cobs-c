@@ -6,6 +6,7 @@ VERSION 0.6.1)
 
 include(GNUInstallDirs)
 include(CTest)
+include(CMakePackageConfigHelpers)
 
 add_library(cobs SHARED "")
 target_sources(cobs PRIVATE cobs.c cobsr.c cobs.h cobsr.h)
@@ -21,6 +22,18 @@ set_target_properties(cobs PROPERTIES
 )
 
 configure_file(cobs.pc.in cobs.pc @ONLY)
+
+set(cobs_cmake_config_dir "${CMAKE_INSTALL_LIBDIR}/cmake/cobs")
+configure_package_config_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/cobsConfig.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/cobsConfig.cmake"
+    INSTALL_DESTINATION "${cobs_cmake_config_dir}"
+)
+write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/cobsConfigVersion.cmake"
+    VERSION "${PROJECT_VERSION}"
+    COMPATIBILITY SameMajorVersion
+)
 
 if(BUILD_TESTING)
     add_subdirectory(tests-c)
@@ -40,5 +53,10 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.pc
 install(EXPORT cobsTargets
     FILE cobsTargets.cmake
     NAMESPACE cobs::
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/cobs
+    DESTINATION "${cobs_cmake_config_dir}"
+)
+install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/cobsConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/cobsConfigVersion.cmake"
+    DESTINATION "${cobs_cmake_config_dir}"
 )
