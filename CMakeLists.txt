@@ -8,7 +8,7 @@ include(GNUInstallDirs)
 include(CTest)
 
 add_library(cobs SHARED "")
-target_sources(cobs PUBLIC cobs.c cobsr.c cobs.h cobsr.h)
+target_sources(cobs PRIVATE cobs.c cobsr.c cobs.h cobsr.h)
 target_include_directories(cobs PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/cobs>
