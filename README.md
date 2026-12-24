@@ -66,6 +66,29 @@ On Windows, the build produces a DLL. On Linux, a dynamic library is built by de
 
 On Linux, `pkg-config` is supported. On Windows, CMake `find_package` can be used to locate the built library.
 
+## In-place operation
+
+Encoding and decoding can reuse one buffer. Decoding starts with the encoded
+input and decoded output at the same address:
+
+```c
+cobs_decode_result result = cobs_decode(buffer, buffer_size, buffer, encoded_len);
+```
+
+Encoding needs space before the source bytes for the code bytes that are added.
+Move the source data forward by `COBS_ENCODE_SRC_OFFSET(source_len)` for COBS or
+`COBSR_ENCODE_SRC_OFFSET(source_len)` for COBS/R, then encode to the start of the
+same buffer. The buffer must still be large enough for
+`COBS_ENCODE_DST_BUF_LEN_MAX(source_len)` or
+`COBSR_ENCODE_DST_BUF_LEN_MAX(source_len)`, respectively.
+
+```c
+size_t offset = COBS_ENCODE_SRC_OFFSET(source_len);
+memmove(buffer + offset, buffer, source_len);
+cobs_encode_result result = cobs_encode(buffer, buffer_size,
+                                        buffer + offset, source_len);
+```
+
 ## License
 
 The code is released under the MIT license. See LICENSE.txt for details.
