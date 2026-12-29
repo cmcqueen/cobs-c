@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project("cobs"
 LANGUAGES C
 DESCRIPTION "Consistent Overhead Byte Stuffing encoding/decoding library"
-VERSION 0.6.1)
+VERSION 0.6.2)
 
 include(GNUInstallDirs)
 include(CTest)
