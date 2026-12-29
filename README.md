@@ -62,7 +62,11 @@ cmake ..
 cmake --build .
 ```
 
-On Windows, the build produces a DLL. On Linux, a dynamic library is built by default.
+By default, a shared library is built (a DLL on Windows). To build a static library instead, configure with:
+
+```sh
+cmake -DBUILD_SHARED_LIBS=OFF ..
+```
 
 On Linux, `pkg-config` is supported. On Windows, CMake `find_package` can be used to locate the built library.
 

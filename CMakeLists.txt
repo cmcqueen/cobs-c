@@ -2,13 +2,15 @@ cmake_minimum_required(VERSION 3.20)
 project("cobs"
 LANGUAGES C
 DESCRIPTION "Consistent Overhead Byte Stuffing encoding/decoding library"
-VERSION 0.6.1)
+VERSION 0.6.2)
 
 include(GNUInstallDirs)
 include(CTest)
 include(CMakePackageConfigHelpers)
 
-add_library(cobs SHARED "")
+option(BUILD_SHARED_LIBS "Build cobs as a shared library" ON)
+
+add_library(cobs "")
 target_sources(cobs PRIVATE cobs.c cobsr.c cobs.h cobsr.h)
 target_include_directories(cobs PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
