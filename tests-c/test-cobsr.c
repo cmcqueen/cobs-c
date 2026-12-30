@@ -600,6 +600,46 @@ void test_cobsr_nonzeros(void)
     }
 }
 
+void test_cobsr_in_place(void)
+{
+    uint8_t             data[510];
+    uint8_t             buffer[COBSR_ENCODE_DST_BUF_LEN_MAX(510)];
+    uint8_t             expected[COBSR_ENCODE_DST_BUF_LEN_MAX(510)];
+    cobsr_encode_result encode_result;
+    cobsr_encode_result expected_result;
+    cobsr_decode_result decode_result;
+    size_t              i;
+    size_t              j;
+    size_t              src_offset;
+
+    for (j = 0u; j < sizeof(data); j++)
+    {
+        data[j] = ((j % 29u) == 0u) ? 0u : (uint8_t)((j % 251u) + 1u);
+    }
+
+    for (i = 0u; i <= sizeof(data); i++)
+    {
+        src_offset = COBSR_ENCODE_SRC_OFFSET(i);
+        memcpy(buffer + src_offset, data, i);
+
+        expected_result = cobsr_encode(expected, sizeof(expected), data, i);
+        encode_result = cobsr_encode(buffer, sizeof(buffer), buffer + src_offset, i);
+
+        TEST_ASSERT_EQUAL(COBSR_ENCODE_OK, encode_result.status);
+        TEST_ASSERT_EQUAL_size_t(expected_result.out_len, encode_result.out_len);
+        TEST_ASSERT_EQUAL_UINT8_ARRAY(expected, buffer, encode_result.out_len);
+
+        decode_result = cobsr_decode(buffer, sizeof(buffer), buffer, encode_result.out_len);
+
+        TEST_ASSERT_EQUAL(COBSR_DECODE_OK, decode_result.status);
+        TEST_ASSERT_EQUAL_size_t(i, decode_result.out_len);
+        if (i != 0u)
+        {
+            TEST_ASSERT_EQUAL_UINT8_ARRAY(data, buffer, i);
+        }
+    }
+}
+
 /* Encode with every output buffer size, from 0 to larger than needed. */
 void test_cobsr_encode_all_out_buffer_sizes(void)
 {
@@ -876,6 +916,7 @@ int main(int argc, char **argv)
     RUN_TEST(test_cobsr_nonzeros_trailing_zero);
     RUN_TEST(test_cobsr_encode_all_out_buffer_sizes);
     RUN_TEST(test_cobsr_decode_all_out_buffer_sizes);
+    RUN_TEST(test_cobsr_in_place);
     RUN_TEST(test_cobsr_decode_in_place);
     RUN_TEST(test_cobsr_decode_errors);
     RUN_TEST(test_cobsr_random);
